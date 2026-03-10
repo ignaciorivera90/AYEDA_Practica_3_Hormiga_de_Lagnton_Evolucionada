@@ -214,36 +214,60 @@ void Simulator::Print() const {
 }
 
 void Simulator::ResolveInteractions() {
+  std::vector<Ant*> newborns;
+
   for (size_t i = 0; i < ants_.size(); ++i) {
     if (ants_[i]->IsDead()) continue;
 
     for (size_t j = i + 1; j < ants_.size(); ++j) {
       if (ants_[j]->IsDead()) continue;
 
-      if (ants_[i]->x() != ants_[j]->x() || ants_[i]->y() != ants_[j]->y()) continue;
+      if (ants_[i]->x() != ants_[j]->x() || ants_[i]->y() != ants_[j]->y()) {
+        continue;
+      }
 
       HerbivoreAnt* h1 = dynamic_cast<HerbivoreAnt*>(ants_[i]);
       HerbivoreAnt* h2 = dynamic_cast<HerbivoreAnt*>(ants_[j]);
       CarnivoreAnt* c1 = dynamic_cast<CarnivoreAnt*>(ants_[i]);
       CarnivoreAnt* c2 = dynamic_cast<CarnivoreAnt*>(ants_[j]);
 
+      // Carnívora + Herbívora
       if (c1 && h2) {
-        h2->DecreaseLife(1);
-        c1->IncreaseLife(1);
-      } else if (h1 && c2) {
-        h1->DecreaseLife(1);
-        c2->IncreaseLife(1);
-      } else if (c1 && c2) {
+        int damage = (h2->life() * c1->voracity()) / 100;
+        if (damage < 1) damage = 1;
+
+        h2->DecreaseLife(damage);
+        c1->IncreaseLife(damage);
+      }
+      else if (h1 && c2) {
+        int damage = (h1->life() * c2->voracity()) / 100;
+        if (damage < 1) damage = 1;
+
+        h1->DecreaseLife(damage);
+        c2->IncreaseLife(damage);
+      }
+
+      // Carnívora + Carnívora
+      else if (c1 && c2) {
         if (c1->voracity() > c2->voracity()) {
-          c2->DecreaseLife(1);
-          c1->IncreaseLife(1);
-        } else if (c2->voracity() > c1->voracity()) {
-          c1->DecreaseLife(1);
-          c2->IncreaseLife(1);
+          int damage = (c2->life() * c1->voracity()) / 100;
+          if (damage < 1) damage = 1;
+
+          c2->DecreaseLife(damage);
+          c1->IncreaseLife(damage);
+        } 
+        else if (c2->voracity() > c1->voracity()) {
+          int damage = (c1->life() * c2->voracity()) / 100;
+          if (damage < 1) damage = 1;
+
+          c1->DecreaseLife(damage);
+          c2->IncreaseLife(damage);
         }
       }
+
     }
   }
+
 }
 
 void Simulator::RemoveDeadAnts() {
