@@ -16,6 +16,8 @@
 #include "tape_reflective.h"
 #include "tape_sliding.h"
 
+#include "color_exception.h"
+
 Simulator::Simulator(const std::string& input_file)
     : tape_(nullptr),
       steps_done_(0),
@@ -45,12 +47,12 @@ void Simulator::LoadFromFile(const std::string& input_file) {
   if (!in) throw AntException("Cannot open input file: " + input_file);
 
   std::string line;
-
+  int ncolors;
   // Línea 1: sizeX sizeY numColors tapeType
   if (!std::getline(in, line)) throw AntException("Missing line 1");
   {
     std::istringstream iss(line);
-    int sx, sy, ncolors, tape_type;
+    int sx, sy, tape_type;
     if (!(iss >> sx >> sy >> ncolors >> tape_type)) {
       throw AntException("Bad line 1 format");
     }
@@ -91,8 +93,12 @@ void Simulator::LoadFromFile(const std::string& input_file) {
         throw AntException("Ant out of bounds in input");
       }
 
-      if (type_rule.size() < 4 || type_rule[1] != '-') {
+      if (type_rule[1] != '-') {
         throw AntException("Invalid ant format. Use H-RULE or C-RULE");
+      }
+
+      if (type_rule.size() < ncolors + 2 || type_rule.size() > ncolors + 2) {
+        throw ColorException("Ingresando una  hormiga a un mundo donde no corresponde, respetar el numero de colores del mundo");
       }
 
       char ant_kind = type_rule[0];
